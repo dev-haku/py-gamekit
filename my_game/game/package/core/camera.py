@@ -1,7 +1,7 @@
 import pygame
 
 from .gameobject import Gameobject
-from ..components.transform import Transform
+from .transform import Transform
 
 from .exceptions import PyGamekitError
 
@@ -40,8 +40,8 @@ class Camera(Gameobject):
 
     def update(self):
         world_screen_size = (
-            self.engine.screen_size[0] // self._zoom,
-            self.engine.screen_size[1] // self._zoom
+            self.engine.screen.get_width() // self._zoom,
+            self.engine.screen.get_height() // self._zoom
         )
 
         self._anchor = pygame.Vector2(

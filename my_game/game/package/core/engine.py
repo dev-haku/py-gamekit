@@ -14,6 +14,7 @@ from .exceptions import PyGamekitError
 
 if TYPE_CHECKING:
     from .scene import Scene
+    from .gameobject import Gameobject
 
 @dataclass(frozen=True)
 class DebugConfig:
@@ -25,8 +26,7 @@ class Engine:
 
     def __init__(self):
 
-        with open(paths.ROOT / "config.toml", "rb") as f:
-            config: dict = tomllib.load(f)
+        config = self._load_config()
 
         self.running: bool = False
         self.delta_time: float = 1.0 / config["max_tps"]
@@ -39,39 +39,31 @@ class Engine:
 
         pygame.init()
 
-        flags = 0
-        if config["window"]["resizable"]:
-            flags |= pygame.RESIZABLE
+        self.window = self._create_window(config)
 
-        if config["window"]["fullscreen"]:
-            flags |= pygame.FULLSCREEN
-
-        self.window = pygame.display.set_mode(
-            (config["window"]["width"], config["window"]["height"]), 
-            flags
-        )
-
-        self.screen_size = (config["screen"]["width"], config["screen"]["height"])
-
-        pygame.display.set_caption(config["title"])
-        pygame.display.set_icon(pygame.image.load(paths.ROOT / config["icon_image_path"]))
+        self.screen = pygame.Surface((
+            config["screen"]["size"]["width"], 
+            config["screen"]["size"]["height"]
+        ))
 
         self.scenes: list[Scene] = definition.scenes
-        self._init_scene_index: int = definition.initial_scene_index
-        self.current_scene: Scene
+        self._initial_scene_index: int = definition.initial_scene_index
+        self.current_scene: Scene | None = None
 
         self.max_tps: int = config["max_tps"]
         self.max_fps: int = config["max_fps"]
 
+        self._pending_destroy_gameobjects: list[Gameobject] = list()
+
     async def start(self):
-        self.set_scene(self._init_scene_index)
+        self.current_scene: Scene = self.scenes[self._initial_scene_index]({"engine": self})
         self.running = True
         await self._loop()
 
     def current_time(self):
-        return time.time()
+        return time.time()    
     
-    def set_scene(self, index: int) -> None:
+    def change_scene(self, index: int) -> None:
         if not 0 <= index < len(self.scenes):
             raise PyGamekitError(
                 f"Engine: scene index が範囲外です。index={index}, "
@@ -83,6 +75,28 @@ class Engine:
 
     def shutdown(self):
         self.running = False
+
+    def _load_config(self) -> dict:
+        with open(paths.ROOT / "config.toml", "rb") as f:
+            return tomllib.load(f)
+
+    def _create_window(self, config: dict) -> pygame.Surface:
+        flags = 0
+        if config["window"]["resizable"]:
+            flags |= pygame.RESIZABLE
+
+        if config["window"]["fullscreen"]:
+            flags |= pygame.FULLSCREEN
+
+        window = pygame.display.set_mode(
+            (config["window"]["size"]["width"], config["window"]["size"]["height"]), 
+            flags
+        )
+
+        pygame.display.set_caption(config["title"])
+        pygame.display.set_icon(pygame.image.load(paths.ROOT / config["icon_image_path"]))
+
+        return window
 
     async def _loop(self) -> None:
         clock = pygame.time.Clock()
@@ -132,7 +146,7 @@ class Engine:
         self.keyboard.update(events, self)
         self.mouse.update(events)
         self.scheduler.update(self.delta_time)
-        self.current_scene.update()
+        self.current_scene._tick()
 
     def _process_events(self, events):
         for event in events:
@@ -141,9 +155,11 @@ class Engine:
                            
     def _draw(self):
 
+        self.screen = self._render()
+
         self.window.blit(
             pygame.transform.scale(
-                self._render(), 
+                self.screen, 
                 self.window.get_size()
             ),
             (0,0)
@@ -152,7 +168,6 @@ class Engine:
         pygame.display.flip()
 
     def _render(self) -> pygame.Surface:
-
         scene = self.current_scene
 
         if scene is None:
@@ -166,7 +181,7 @@ class Engine:
         if not self._get_state(camera_transform):
             raise PyGamekitError("Engine: current_sceneの CameraにTransformコンポーネントが付けられてない。")
 
-        sw, sh = self.screen_size
+        sw, sh = self.screen.get_size()
         
         world_screen: pygame.Surface = pygame.Surface((
             max(1, int(sw // camera.zoom)),
@@ -185,9 +200,10 @@ class Engine:
         camera_anchor = camera.anchor
 
         render_data_list = [
-            render_data
-            for go in scene.gameobjects
-            for render_data in go.get_active_render_datas()
+            comp.render_data
+            for go in scene._gameobjects
+            for comp in go._components.values()
+            if comp.render_data._active
         ]
 
         render_data_list.sort(key=lambda x: x.layer)  
@@ -215,7 +231,7 @@ class Engine:
                 },
             }
 
-            info: dict = draw_targets[render_data.transform_type]
+            info: dict = draw_targets[render_data._transform_type]
             to_screen: pygame.Surface = info["to"]
             draw_pos: tuple[float,float] = info["pos"]
 
@@ -247,7 +263,6 @@ class Engine:
         return screen
 
     def _get_state(self, obj):
-
         if obj is None:
             return False
     
@@ -256,6 +271,13 @@ class Engine:
     
         return True
 
+    def _schedule_destroy_gameobject(self, gameobject: Gameobject):
+        if not gameobject in self._pending_destroy_gameobjects:
+            self._pending_destroy_gameobjects.append(gameobject)
+
+    def _flush_destroy_gameobjects(self):
+        for go in self._pending_destroy_gameobjects:
+            self.current_scene.remove_gameobject(go)     
     
 class Keyboard:
     def __init__(self):
@@ -263,7 +285,6 @@ class Keyboard:
 
     def pressed(self, key):
         return self._keys.get(key, False)
-
 
     def update(self, events, engine):
         for event in events:

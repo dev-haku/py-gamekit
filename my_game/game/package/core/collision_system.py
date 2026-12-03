@@ -4,14 +4,14 @@ from typing import TYPE_CHECKING
 
 import pygame
 
-from .gameobject import Gameobject
+from .component import Component
 
 if TYPE_CHECKING:
-    from .collider import Collider
-    from ..components.transform import Transform
+    from ..components.collider import Collider
+    from .transform import Transform
    
 
-class CollisionSystem(Gameobject):
+class CollisionSystem(Component):
     def __init__(self, context):
         super().__init__(context)
         self._collisions: dict[Collider, list[Collider]] = {}
@@ -51,7 +51,7 @@ class CollisionSystem(Gameobject):
     # 審査: collider と transform をセットでもつ
     def _collect_collidables(self) -> list[tuple[Collider, Transform]]:
         candidates = []
-        for go in self.scene.gameobjects:
+        for go in self.scene._gameobjects:
             
             transform: Transform = go.get_component("Transform")
             collider: Collider = go.get_component("Collider")

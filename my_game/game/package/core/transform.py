@@ -1,6 +1,6 @@
 import pygame
 
-from ..core.component import Component
+from .component import Component
 
 
 class Transform(Component):
@@ -66,7 +66,7 @@ class RectTransform(Component):
         )
         
     def update(self):
-        screen_size = self.engine.screen_size
+        screen_size = self.engine.screen.get_size()
 
         self._position = pygame.Vector2(
             screen_size[0] * self._pos_ratio[0],
