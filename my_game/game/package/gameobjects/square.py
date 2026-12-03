@@ -1,9 +1,9 @@
 import pygame
 
-from ..core.collider import Collider
+from ..components.collider import Collider
 from ..core.gameobject import Gameobject
-from ..components.sprite_renderer import SpriteRenderer
-from ..components.transform import Transform
+from ..components.sprite import Sprite
+from ..core.transform import Transform
 
 
 class Square(Gameobject):
@@ -25,7 +25,7 @@ class Square(Gameobject):
 
         surf = pygame.Surface((8,8))
         surf.fill(color)
-        self.add_component(SpriteRenderer, surface= surf)
+        self.add_component(Sprite, surface= surf)
 
         collider: Collider = self.add_component(Collider)
         collider.add_hitbox((0,0),(8,8), (hitbox_color))

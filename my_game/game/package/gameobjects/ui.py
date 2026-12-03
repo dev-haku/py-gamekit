@@ -1,8 +1,8 @@
 import pygame
 
 from ..core.gameobject import Gameobject
-from ..components.sprite_renderer import SpriteRenderer
-from ..components.transform import RectTransform
+from ..components.sprite import Sprite
+from ..core.transform import RectTransform
 
 
 class Image(Gameobject):
@@ -21,8 +21,8 @@ class Image(Gameobject):
         transform.scale = scale
         transform.layer = layer
 
-        sprite_renderer = self.add_component(SpriteRenderer, surface)
-        sprite_renderer.set_surface(surface)
+        sprite: Sprite = self.add_component(Sprite, surface)
+        sprite.set_surface(surface)
 
     def set_image(self, surface: pygame.Surface) -> None:
         self.sprite_renderer.set_surface(surface)
@@ -53,7 +53,7 @@ class Text(Gameobject):
         self.text: str = str(text) or "None"
         self.color: tuple[int,int,int] = color or (255,255,255)
 
-        self.add_component(SpriteRenderer, surface= self._get_text_surface())
+        self.add_component(Sprite, surface= self._get_text_surface())
 
         self.flag = True
 
@@ -61,7 +61,7 @@ class Text(Gameobject):
     
     def update(self) -> None:
         if self.flag == True:
-            self.get_component("SpriteRenderer").surface = self._get_text_surface()
+            self.get_component("Sprite").surface = self._get_text_surface()
             self.flag = False
 
         return super().update()

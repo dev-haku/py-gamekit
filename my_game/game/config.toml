@@ -7,16 +7,18 @@ max_tps = 60
 max_fps = 30
 
 [window]
-width = 640
-height = 480
 fullscreen = false
 resizable = true
+[window.size]
+width = 640
+height = 480
 
 [screen]
+[screen.size]
 width = 640
 height = 480
 
 [debug]
-show_colliders = false
+show_colliders = true
 print_key_events = false
 show_performance = false

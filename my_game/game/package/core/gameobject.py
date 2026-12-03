@@ -30,6 +30,8 @@ class Gameobject:
         
         self.created_timestamp: float = time.time()
 
+        self.is_destroy = False
+
     @property
     def parent(self) -> Gameobject | None:
         return self._parent
@@ -104,24 +106,29 @@ class Gameobject:
 
     def get_component(self, target_name: str) -> Component | None:
         return self._components.get(target_name)
-
-    def get_active_render_datas(self) -> list[RenderData]:
-        return [
-            comp.render_data
-            for comp in self._components.values()
-            if hasattr(comp, "render_data")
-            and comp.render_data.active
-        ]
     
     def destroy(self) -> None:
+
+        if self.is_destroy:
+            return
+
+        self.is_destroy = True
+
         for child in self._children.copy():
             child.destroy()
 
         if self.parent is not None:
             self.parent.remove_child(self)
 
-        self.scene.remove_gameobject(self)
+        self.engine._schedule_destroy_gameobject(self)
+
+    def _tick(self) -> None:
+        self.update()
+        self._tick_components()
 
     def update(self) -> None:
+        pass
+
+    def _tick_components(self):
         for comp in self._components.values():       
-            comp.update()
+            comp._tick()
