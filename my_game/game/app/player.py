@@ -4,7 +4,7 @@ from ..package import (
     Gameobject,
     Component,
     Transform,
-    SpriteRenderer,
+    Sprite,
     Collider
 )
 
@@ -28,8 +28,8 @@ class Player(Gameobject):
 
         surf = pygame.Surface((8,8))
         surf.fill((255,0,0))
-        self._sprite_renderer = self.add_component(
-            SpriteRenderer, 
+        self._sprite = self.add_component(
+            Sprite, 
             surface= surf
         )
 
@@ -45,8 +45,7 @@ class Player(Gameobject):
         self._camera_transform = camera.get_component("Transform")
 
     def update(self):
-
-        scaled_size = self._sprite_renderer.scaled_size
+        scaled_size = self._sprite.scaled_size
         
         self._camera_transform.position = (
             self.transform.position.x + scaled_size[0] // 2,
@@ -62,7 +61,7 @@ class Controller(Component):
         super().__init__(context)
 
         self._parent_transform: Transform = self.parent.get_component("Transform")
-        self._parent_sprite_renderer: SpriteRenderer = self.parent.get_component("SpriteRenderer")
+        self._parent_sprite: Sprite = self.parent.get_component("Sprite")
         self._parent_collider: Collider = self.parent.get_component("Collider")
 
         self._last_pos: tuple[float,float] = (0,0)
@@ -71,7 +70,7 @@ class Controller(Component):
 
         dt = self.engine.delta_time
 
-        scaled_size = self._parent_sprite_renderer.scaled_size
+        scaled_size = self._parent_sprite.scaled_size
 
         m = {
             "w" : (
