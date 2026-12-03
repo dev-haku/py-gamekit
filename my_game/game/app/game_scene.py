@@ -25,7 +25,7 @@ class GameScene(Scene):
             scale=(20,20), 
             layer=1, 
             color=(0,0,255), 
-            hitbox_color=(0,255,0,200)
+            hitbox_color=(0,255,0,100)
         )
 
         self.add_gameobject(
@@ -34,12 +34,12 @@ class GameScene(Scene):
             scale=(20,20), 
             layer=1, 
             color=(0,0,255), 
-            hitbox_color=(0,255,0,200)
+            hitbox_color=(0,255,0,100)
         )
 
         self.add_gameobject(
             Text,
-            position= (0.6,0.9),
+            position= (0.5,0.5),
             scale= (1,1),
             layer= 0,
             text= "Hello World",
