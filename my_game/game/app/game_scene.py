@@ -25,7 +25,7 @@ class GameScene(Scene):
             scale=(20,20), 
             layer=1, 
             color=(0,0,255), 
-            hitbox_color=(0,255,0,100)
+            hitbox_color=(0,255,0,255)
         )
 
         self.add_gameobject(
@@ -34,12 +34,12 @@ class GameScene(Scene):
             scale=(20,20), 
             layer=1, 
             color=(0,0,255), 
-            hitbox_color=(0,255,0,100)
+            hitbox_color=(0,255,0,255)
         )
 
         self.add_gameobject(
             Text,
-            position= (0.5,0.5),
+            position= (0.6,0.9),
             scale= (1,1),
             layer= 0,
             text= "Hello World",
@@ -47,3 +47,8 @@ class GameScene(Scene):
             color= (255,255,255),
             init_active= True
         )
+
+    def update(self):
+        if self.engine.keyboard.pressed_once("space"):
+            self.engine.change_scene(0)
+        return super().update()

@@ -52,8 +52,6 @@ class Sprite(Component):
 
     def update(self):
 
-        self.rotation_angle += 1
-
         if self._flag:
             scaled_surface = pygame.transform.scale(
                 self._original_surface,
@@ -64,7 +62,6 @@ class Sprite(Component):
                 (scaled_surface.get_width() * 2, scaled_surface.get_height() * 2),
                 pygame.SRCALPHA
             )
-            padded_surface.fill((255,255,255,100))
             padded_surface.blit(
                 scaled_surface,
                 (

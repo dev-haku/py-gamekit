@@ -16,11 +16,10 @@ class Timer(Component):
         })
 
     def update(self):
-        for timer in self._timers:
-            
+        for timer in self._timers.copy():
             timer["elapsed"] += self.dt
-            while timer["elapsed"] >= timer["duration_sec"]:
+            if timer["elapsed"] >= timer["duration_sec"]:
                 timer["callback_method"]()
-                timer["elapsed"] -= timer["duration_sec"]
+                self._timers.remove(timer)
 
         return super().update()

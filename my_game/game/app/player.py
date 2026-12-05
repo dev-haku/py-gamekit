@@ -5,7 +5,8 @@ from ..package import (
     Component,
     Transform,
     Sprite,
-    Collider
+    Collider,
+    Timer
 )
 
 
@@ -35,9 +36,13 @@ class Player(Gameobject):
 
         collider = self.add_component(Collider)
         collider.is_collision_enabled = False
-        collider.add_hitbox((0,0), (8,8), (0,255,0,100))
+        collider.add_hitbox((0,0), (8,8), (0,255,0,255))
+
+        timer: Timer = self.add_component(Timer)
+        timer.add_timer(self.destroy, 5)
         
         self.add_component(Controller)
+
 
         self.move_speed = move_speed
 

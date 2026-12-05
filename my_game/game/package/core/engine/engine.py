@@ -4,17 +4,18 @@ from dataclasses import dataclass
 import asyncio
 import time
 import tomllib
-from enum import IntEnum
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 import pygame
 
-from ... import paths, definition
-from .exceptions import PyGamekitError
+from .... import paths, definition
+from ..exceptions import PyGamekitError
+from .input import Keyboard, Mouse
+from .scheduler import Scheduler
 
 if TYPE_CHECKING:
-    from .scene import Scene
-    from .gameobject import Gameobject
+    from ..scene import Scene
+    from ..gameobject import Gameobject
 
 @dataclass(frozen=True)
 class DebugConfig:
@@ -147,6 +148,7 @@ class Engine:
         self.mouse.update(events)
         self.scheduler.update(self.delta_time)
         self.current_scene._tick()
+        self._flush_destroy_gameobjects()
 
     def _process_events(self, events):
         for event in events:
@@ -203,7 +205,7 @@ class Engine:
             comp.render_data
             for go in scene._gameobjects
             for comp in go._components.values()
-            if comp.render_data._active
+            if go.active and comp.render_data._active
         ]
 
         render_data_list.sort(key=lambda x: x.layer)  
@@ -276,87 +278,7 @@ class Engine:
             self._pending_destroy_gameobjects.append(gameobject)
 
     def _flush_destroy_gameobjects(self):
-        for go in self._pending_destroy_gameobjects:
-            self.current_scene.remove_gameobject(go)     
-    
-class Keyboard:
-    def __init__(self):
-        self._keys = {}
-
-    def pressed(self, key):
-        return self._keys.get(key, False)
-
-    def update(self, events, engine):
-        for event in events:
-    
-            if event.type == pygame.KEYDOWN:
-                self._keys[pygame.key.name(event.key)] = True
-
-                if engine.debug_config.print_key_events:
-                    print(pygame.key.name(event.key))
-
-            elif event.type == pygame.KEYUP:
-                self._keys[pygame.key.name(event.key)] = False
-
-class MouseButton(IntEnum):
-    LEFT = 1
-    MIDDLE = 2
-    RIGHT = 3
-    X1 = 4
-    X2 = 5
-
-class Mouse:
-    def __init__(self):
-        self._cursor_position = pygame.Vector2()
-        self._buttons = {}
-
-    @property
-    def cursor_position(self):
-        return self._cursor_position.copy()
-
-    def pressed(self, button):
-        return self._buttons.get(button, False)
-
-    def left_pressed(self):
-        return self.pressed(MouseButton.LEFT)
-
-    def right_pressed(self):
-        return self.pressed(MouseButton.RIGHT)
-
-    def middle_pressed(self):
-        return self.pressed(MouseButton.MIDDLE)
-
-    def update(self, events):
-        for event in events:
-            if event.type == pygame.MOUSEMOTION:
-                self._cursor_position = event.pos
-                    
-            elif event.type == pygame.MOUSEBUTTONDOWN:
-                self._buttons[event.button] = True
-                    
-            elif event.type == pygame.MOUSEBUTTONUP:
-                self._buttons[event.button] = False
-
- 
-class Scheduler:
-    def __init__(self):
-        self.events = []
-
-    def schedule_event(self, delay, callback, *args, **kwargs):
-        self.events.append({
-            "time": delay,
-            "callback": callback,
-            "args" : args,
-            "kwargs" : kwargs
-        })
-
-    def update(self, delta_time):
-        for event in self.events[:]:
-            event["time"] -= delta_time
-
-            if event["time"] <= 0:
-                self.events.remove(event)
-                event["callback"](
-                    *event["args"],
-                    **event["kwargs"]
-                )
+        for go in self._pending_destroy_gameobjects.copy():
+            self._pending_destroy_gameobjects.remove(go)
+            self.current_scene.remove_gameobject(go)
+                 
