@@ -53,7 +53,9 @@ class Collider(Component):
         return [collider.parent for collider in self._collider_system.get_colliding_colliders(self)]
                 
     def update(self):
-        self._update_debug_surface()
+        if self.engine.debug_config.show_colliders:
+            self._update_debug_surface()
+            
         return super().update()
     
     def _update_debug_surface(self) -> None:

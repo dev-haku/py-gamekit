@@ -1,7 +1,8 @@
 from .app.game_scene import GameScene
+from .app.title_scene import TitleScene
 
 scenes = [
-    
+    TitleScene,
     GameScene,
 ]
 

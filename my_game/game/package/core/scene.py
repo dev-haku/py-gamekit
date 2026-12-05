@@ -95,8 +95,12 @@ class Scene:
             self._gameobjects.remove(target_gameobject)
 
     def _tick(self) -> None:
+        self.update()
         self._tick_components()
         self._tick_gameobjects()
+
+    def update(self):
+        pass
 
     def _tick_components(self):
         for comp in self._components.values():

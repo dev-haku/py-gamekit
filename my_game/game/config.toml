@@ -19,6 +19,6 @@ width = 640
 height = 480
 
 [debug]
-show_colliders = true
+show_colliders = false
 print_key_events = false
 show_performance = false

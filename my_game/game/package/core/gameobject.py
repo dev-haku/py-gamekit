@@ -48,7 +48,7 @@ class Gameobject:
         if name is None or name == class_name:
 
             existing_names = {
-               obj.name for obj in self.scene.gameobjects
+               obj.name for obj in self.scene._gameobjects
             }
 
             name = class_name
@@ -68,7 +68,7 @@ class Gameobject:
         go = gameobject_class(context, **kwargs)
 
         self._children.append(go)
-        self.scene.gameobjects.append(go)
+        self.scene._gameobjects.append(go)
 
         return go
 
@@ -108,7 +108,6 @@ class Gameobject:
         return self._components.get(target_name)
     
     def destroy(self) -> None:
-
         if self.is_destroy:
             return
 
