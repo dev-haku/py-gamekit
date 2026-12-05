@@ -1,111 +1,106 @@
 import pygame
 
-from ..package import (
-    Gameobject,
-    Component,
-    Transform,
-    Sprite,
-    Collider,
-    Timer
-)
+from ..package import Collider, Component, Gameobject, Sprite, Transform
+from .game_objects import Wall
 
 
 class Player(Gameobject):
+    """WASD / 矢印で動く。壁には入れず、敵に当たるとしばらく無敵になる。"""
+
+    INVINCIBLE_SECONDS = 1.5
+    BLINK_TICKS = 5
 
     def __init__(
-        self, 
+        self,
         context,
-        position: tuple[float,float], 
-        scale: tuple[float,float], 
-        layer: int, 
-        move_speed: int
+        position: tuple[float, float],
+        scale: tuple[float, float],
+        layer: int,
+        move_speed: float,
     ) -> None:
         super().__init__(context)
-        
-        self.transform = self.add_component(Transform)
+
+        self.transform: Transform = self.add_component(Transform)
         self.transform.position = position
         self.transform.scale = scale
         self.transform.layer = layer
 
-        surf = pygame.Surface((8,8))
-        surf.fill((255,0,0))
-        self._sprite = self.add_component(
-            Sprite, 
-            surface= surf
-        )
+        surface = pygame.Surface((8, 8))
+        surface.fill((70, 160, 255))
+        pygame.draw.rect(surface, (255, 255, 255), (0, 0, 8, 8), 1)
+        self.sprite: Sprite = self.add_component(Sprite, surface=surface)
 
-        collider = self.add_component(Collider)
-        collider.is_collision_enabled = False
-        collider.add_hitbox((0,0), (8,8), (0,255,0,255))
+        self.collider: Collider = self.add_component(Collider)
+        self.collider.add_hitbox((0, 0), (8, 8), (0, 255, 0, 255))
 
-        timer: Timer = self.add_component(Timer)
-        timer.add_timer(self.destroy, 5)
-        
+        self.move_speed = move_speed  # px/秒
+        self.invincible = False
+        self._blink_counter = 0
+
         self.add_component(Controller)
 
+    def hit(self) -> bool:
+        """敵に当たった。無敵中は何もしない。ダメージを受けたら True。"""
+        if self.invincible:
+            return False
 
-        self.move_speed = move_speed
+        self.invincible = True
+        # このメソッドは Player のものなので、Player を destroy するとイベントも止まる
+        self.engine.event_scheduler.add(
+            self.INVINCIBLE_SECONDS, False, self.end_invincible
+        )
+        return True
 
-        camera = self.scene.get_gameobject("Camera")
-        self._camera_transform = camera.get_component("Transform")
+    def end_invincible(self) -> None:
+        self.invincible = False
 
     def update(self):
-        scaled_size = self._sprite.scaled_size
-        
-        self._camera_transform.position = (
-            self.transform.position.x + scaled_size[0] // 2,
-            self.transform.position.y + scaled_size[1] // 2
-        )
-        
+        if self.invincible:
+            self._blink_counter += 1
+            self.sprite.active = (self._blink_counter // self.BLINK_TICKS) % 2 == 0
+        else:
+            self._blink_counter = 0
+            self.sprite.active = True
+
         return super().update()
-  
-        
+
+
 class Controller(Component):
+    """入力による移動と、壁との衝突処理。"""
+
+    KEYS = {
+        "w": (0, -1), "up": (0, -1),
+        "s": (0, 1), "down": (0, 1),
+        "a": (-1, 0), "left": (-1, 0),
+        "d": (1, 0), "right": (1, 0),
+    }
 
     def __init__(self, context):
         super().__init__(context)
 
-        self._parent_transform: Transform = self.parent.get_component("Transform")
-        self._parent_sprite: Sprite = self.parent.get_component("Sprite")
-        self._parent_collider: Collider = self.parent.get_component("Collider")
-
-        self._last_pos: tuple[float,float] = (0,0)
+        self._transform: Transform = self.parent.get_component("Transform")
+        self._collider: Collider = self.parent.get_component("Collider")
+        self._last_safe_position = tuple(self._transform.position)
 
     def update(self) -> None:
+        if not self.scene.is_playing:
+            return super().update()
 
-        dt = self.engine.delta_time
-
-        scaled_size = self._parent_sprite.scaled_size
-
-        m = {
-            "w" : (
-                0,
-                -(scaled_size[1] / 2) * self.parent.move_speed * dt
-            ),
-            "s" : (
-                0,
-                (scaled_size[1] / 2) * self.parent.move_speed * dt
-            ),
-            "a" : (
-                -(scaled_size[0] / 2) * self.parent.move_speed * dt,
-                0
-            ),
-            "d" : (
-                (scaled_size[0] / 2) * self.parent.move_speed * dt,
-                0
-            )
-        }
-
-        if self._parent_collider.is_colliding():
-            self._parent_transform.position.xy = self._last_pos
+        # 衝突の結果は tick の最初の位置で計算されている。
+        # 壁に入っていたら、最後に壁に触れていなかった位置へ戻す。
+        touching = self._collider.get_colliding_gameobjects()
+        if any(isinstance(go, Wall) for go in touching):
+            self._transform.position = self._last_safe_position
         else:
-            self._last_pos = self._parent_transform.position.xy
+            self._last_safe_position = tuple(self._transform.position)
 
-        for key in m:
-            
-            if self.engine.keyboard.pressed(key):
-                x, y = m[key]
-                self._parent_transform.position.x += x
-                self._parent_transform.position.y += y
+        keyboard = self.engine.keyboard
+        step = self.parent.move_speed * self.engine.delta_time
+        position = self._transform.position
+
+        for key, (dx, dy) in self.KEYS.items():
+            if keyboard.pressed(key):
+                position.x += dx * step
+                position.y += dy * step
 
         return super().update()
